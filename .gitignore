@@ -1,0 +1,16 @@
+# Ambiente virtual local
+.other/
+.venv/
+.vscode/
+
+# Banco de dados (Impede que seus gastos reais fiquem expostos publicamente)
+database.db
+*.db
+
+# Executáveis e arquivos temporários do PyInstaller
+build/
+dist/
+*.spec
+
+# Cache do compilador Python
+__pycache__/
