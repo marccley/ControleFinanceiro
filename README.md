@@ -1,72 +1,58 @@
-# 📊 Advanced Financial Control System
+# Advanced Financial Control System
 
-This is a modern desktop application for personal financial management and control, developed in **Python**. The system employs a robust architecture consisting of a local relational database, automated accounting business rules, and a rich, responsive, and dynamic graphical user interface (GUI).
+A Python desktop application for managing personal finances. It combines a CustomTkinter interface, a SQLite database, automatic balance reconciliation, and Dropbox synchronization.
 
 **Language:** English | [Português](README_pt.md)
 
-## 🛠️ Technologies Used
+## Features
 
-*   **Python 3.14** (Core language)
-*   **CustomTkinter**: A modern GUI framework with native support for dark/light modes and custom scrollable components.
-*   **SQLModel / SQLAlchemy**: Object-Relational Mapping (ORM) for secure and stable database interactions.
-*   **SQLite**: A lightweight, file-based relational database.
-*   **ReportLab**: Generation of executive PDF reports featuring striped tables, dynamic coloring, and consolidated accounting summaries.
-*   **Matplotlib**: Rendering of horizontal bar charts with angled labels to visualize the distribution of active balances.
-*   **PyInstaller**: Packaging of the entire ecosystem into standalone executables for distribution on Windows (`.exe`) and Linux.
+- **Overview:** combined balance, active bank accounts, editable account details and status, account creation and removal, category management, and a balance distribution chart.
+- **Transactions:** record income and expenses with a category, account, description, amount, and date. Expenses can be split into monthly installments, with rounding differences applied to the last installment. Transactions can also be repeated monthly for 12 months.
+- **Transfers:** move money between two different accounts. The app checks that the source has enough funds and records both sides of the transfer.
+- **Statement:** filter transactions by date range and account, see the period balance, edit or delete entries, and export the filtered results to CSV or PDF.
+- **Scheduled transactions:** future entries remain in the statement and are included in the account balance when their date is reached.
+- **Dropbox database and backup:** the database file is `database.db` in the Dropbox app folder. At startup, the app downloads it and compares its revision timestamp with the local copy, keeping the newer one. When the app closes, it uploads the local database to Dropbox.
+- **Display:** light or dark appearance follows the operating system when supported.
 
-## 💡 Credits and Co-Pilot Development
+## Requirements
 
-### 🎬 Base Project and Inspiration
-This software was built upon the conceptual foundation and inspiration of **Project 1** from the **[Python Puro](https://youtube.com)** YouTube channel (available via the channel's public Notion roadmap). Special thanks to the channel for providing the initial terminal-based logic structured in SQLModel, which served as the seed for this system.
+- Python 3
+- Tkinter (on Debian/Ubuntu: `sudo apt install python3-tk`)
+- Dropbox credentials for an app with access to the Dropbox app folder
 
-### 🤖 Strategic Co-Pilot
-The structural evolution, expansion of business rules, and the complete transition from a terminal-based interface to a modern GUI were developed with the strategic assistance of **Google Gemini**, acting in a *pair programming* capacity. 
+Install the dependencies used by the application:
 
-AI played a direct role in:
-*   Refactoring legacy terminal scripts for the **CustomTkinter** graphical ecosystem.
-*   Creating dynamic interface components (custom drop-down menus with native mouse-scroll support and focus-locking mechanisms to prevent floating windows from losing focus).
-*   Structuring the mathematical logic for automatically breaking down installment-based expenses (ensuring precise cent-level distribution in the final installment) and batch-generating 12-month recurring charges.
-*   Handling string processing and converting currency masks to the Brazilian standard (using periods for thousands and commas for decimals).
+```bash
+pip install customtkinter darkdetect dropbox matplotlib reportlab sqlmodel tkcalendar python-dotenv
+```
 
-## 🚀 Features and Business Rules
+## Dropbox setup
 
-1.  **Overview (Optimized Dashboard)**:
-    *   Real-time recalculation and display of combined net worth. 
-    *   **Elastic Layout**: A central account container that expands vertically to maximize data visibility, with action buttons and charts harmoniously positioned at the bottom. 
-    *   In-line direct editing grid (modify bank details or balances and save instantly by pressing the `Enter` key). 
-    *   A unified pop-up for **Creating a New Account**—featuring an absolute focus lock (`grab_set`)—which automatically generates an opening entry in the history if the initial balance is greater than R$ 0.00. 
-    *   **Delete Account** and **Manage Categories** functions, equipped with drop-down selection menus and protected by **integrity constraints** (preventing removal if the bank or category has any associated transaction history).
-2.  **New Transaction (Advanced Workflows)**:
-    *   Fields with dynamic drop-down menus that display the current, actual balances for each institution, formatted according to the Brazilian standard (`1,500.00`). *   **Installment Purchase**: Automatically breaks down future expenses month by month, appending the suffix `(installment X of X)` to the transaction description (an intelligent mechanism exclusive to "Expense" entries). 
-    *   **Recurring Billing**: Automatically replicates a selected transaction for 12 consecutive months, appending the suffix `(Recurring X/12)`.
-3.  **Interbank Transfers**:
-    *   Secure movement of funds between accounts, with validation checks to prevent identical source and destination accounts.
-4.  **Dynamic Statement (Auditing and Control)**:
-    *   Advanced chronological filter that displays transactions in the traditional, natural order (from the **oldest transaction at the top to the newest at the bottom**). 
-    *   Direct editing of any cell in the transaction history—changing the bank, category, or type via integrated row dropdowns automatically recalculates and updates balances within the SQLite database. 
-    *   Individual delete button for each row: removes the transaction immediately and updates the associated balance in real time.
-5.  **Reconciliation and Accounting Lock**:
-    *   The audit engine automatically recalculates bank balances from the beginning up to the current date, running entirely in the background. 
-    *   **Chronological Lock**: Transactions, installments, or recurring entries scheduled for future dates are preserved in the statement but excluded from the current day's balance; they are automatically incorporated only once their scheduled date is reached.
-6.  **Advanced Dual Export**:
-    *   **Excel (CSV)**: Produces a structured file with delimiters compatible with spreadsheet software. 
-    *   **PDF Report**: Generates a professional executive document featuring alternating row colors (zebra striping), color-coded transactions (green for inflows, red for outflows), footers with dynamic pagination, and a summary panel showing the final net balance for the period.
+The database is stored in Dropbox at `/database.db` (the root of the app's Dropbox folder). The application also keeps a local working copy beside the app and synchronizes it at startup and shutdown.
 
-## 📦 How to Install and Run
+1. Create or select a Dropbox API app with access to the app folder, and configure its permissions in the Dropbox developer console.
+2. Obtain the app key, app secret, and OAuth refresh token for that app. Generate/manage the token in the Dropbox developer console; the application reads it from the local environment file.
+3. Create or edit `src/.env` and set these values:
 
-### Prerequisites
-Ensure that Python is installed on your machine. If you are using Linux, you will also need the Tkinter package (`sudo apt install python3-tk`).
+   ```dotenv
+   APP_KEY=your_dropbox_app_key
+   APP_SECRET=your_dropbox_app_secret
+   REFRESH_TOKEN=your_dropbox_refresh_token
+   ```
 
-1.  Clone this repository to your machine:
-    ```bash
-    git clone https://github.com
-    cd repository-name
-    ```
-2.  Install all the necessary libraries for the ecosystem:
-    ```bash
-    pip install customtkinter sqlmodel matplotlib reportlab pyinstaller
-    ```
-3.  Run the application using the main entry-point file:
-    ```bash
-    python main.py
-    ```
+   Keep the real credentials private. Do not publish or commit them.
+4. Make sure `database.db` exists in the app folder in Dropbox before the first launch. The app downloads that database during startup.
+
+## Run
+
+From the repository root:
+
+```bash
+python main.py
+```
+
+The app synchronizes the database before opening the main window. Closing the window starts a Dropbox backup; keep the app open until the backup window closes.
+
+## Technology
+
+Python, CustomTkinter, SQLModel/SQLAlchemy, SQLite, Dropbox SDK, Matplotlib, ReportLab, and TkCalendar.

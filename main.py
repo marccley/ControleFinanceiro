@@ -7,6 +7,7 @@ import customtkinter as ctk
 import darkdetect
 import matplotlib
 matplotlib.use("TkAgg") # Deve ser definido antes de qualquer outra importação do matplotlib nos templates
+from backup import verificar_e_atualizar_local
 from models import SQLModel, engine
 from templates import AppFinanceiro
 
@@ -87,6 +88,7 @@ class TelaCarregamento(ctk.CTk):
     def executar_tarefas(self):
         # Passo 1: Sincronização
         self.atualizar_status("\nSincronizando com o Dropbox (Verificando IDs)...")
+        verificar_e_atualizar_local()
 
         # Passo 2: Integridade do Banco
         self.atualizar_status("\nVerificando integridade das tabelas...")

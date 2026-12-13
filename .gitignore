@@ -3,6 +3,9 @@
 .venv/
 .vscode/
 
+# Variáveis de Ambiente
+.env
+
 # Banco de dados (Impede que seus gastos reais fiquem expostos publicamente)
 database.db
 *.db
