@@ -1,0 +1,18 @@
+# Cache do compilador Python
+__pycache__/
+
+# Ambiente virtual local
+.other/
+.venv/
+.vscode/
+
+# Variáveis de Ambiente
+.env
+
+# Banco de dados (Impede que seus gastos reais fiquem expostos publicamente)
+*.db
+
+# Executáveis e arquivos temporários do PyInstaller
+build/
+dist/
+*.spec

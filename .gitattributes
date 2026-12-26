@@ -1,0 +1,14 @@
+* text=auto
+
+# Forçar LF (Linux/macOS, scripts e código em geral)
+*.sh text eol=lf
+*.py text eol=lf
+
+# Forçar CRLF (arquivos específicos de Windows)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Proteger binários contra conversão
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -1,0 +1,28 @@
+[changelog]
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+{% for commit in commits %}
+- {{ commit.message | split(pat="\n") | first | upper_first }} (`{{ commit.id | truncate(length=7, end="") }}`)
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+
+[git]
+conventional_commits = false
+filter_unconventional = false
+commit_parsers = [
+  # Ignora commits automáticos de merge ou geração de release
+  { message = "^Merge", skip = true },
+  { message = "^chore\\(release\\)", skip = true },
+
+  # 🚀 Novidades: pega "feat", "add", "adiciona", "novo", "nova", "cria", "implementa"
+  { message = "(?i)^(feat|add|adicion|nov[oa]|cria|implement|melhor)", group = "🚀 Novidades" },
+
+  # 🐛 Correções: pega "fix", "corrige", "correção", "ajuste", "ajusta", "bug", "erro", "resolve"
+  { message = "(?i)^(fix|corrig|corre[çc][ãa]o|ajust|bug|erro|resolv)", group = "🐛 Correções" },
+
+  # 🔧 Manutenção e Outros: todo o resto que não entrou acima
+  { message = ".*", group = "🔧 Manutenção e Outros" },
+]
