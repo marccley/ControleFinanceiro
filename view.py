@@ -135,3 +135,46 @@ def calcular_saldo_periodo(data_inicio: date, data_fim: date, banco_nome: str = 
         print(f"\nSaldo Total do período é de: R$ {formatado}")
         return Decimal(str(resultado))
 
+# --- FUNÇÃO PARA CRIAÇÃO DE CATEGORIA ---
+def criar_categoria(nome_categoria: str):
+
+    with Session(engine) as session:
+        existe = session.exec(select(Categoria).where(Categoria.categoria == nome_categoria)).first()
+        if existe:
+            raise ValueError("Esta categoria já está cadastrada.")
+            
+        nova_cat = Categoria(categoria=nome_categoria)
+        session.add(nova_cat)
+        session.commit()
+        print(f"\nCategoria {nova_cat.categoria} criada com sucesso!")
+
+# --- FUNÇÃO PARA CRIAÇÃO DE CONTA ---
+def criar_conta(conta: Conta):
+
+    with Session(engine) as session:
+        statement = select(Conta).where(Conta.banco == conta.banco)
+        results = session.exec(statement).all()
+        if results:
+            raise ValueError("\nJá existe uma conta cadastrada neste banco!")
+            
+        session.add(conta)
+        session.commit() # Salva primeiro para gerar o ID da conta
+        session.refresh(conta)
+        print(f"\nConta {conta.banco} criada com sucesso!")
+        
+        # Se o saldo inicial for maior que zero, gera o histórico de abertura
+        if conta.valor > 0:
+            historico_abertura = Historico(
+                data=date.today(), # Dia corrente
+                descricao="Saldo Inicial de Abertura da Conta",
+                tipo=Tipos.ENTRADA,
+                valor=conta.valor,
+                categoria_id=1, # Categoria Geral padrão
+                conta_id=conta.id
+            )
+            session.add(historico_abertura)
+            session.commit()
+            print(f"O saldo inicial de abertura da conta é de : R$ {conta.valor}")
+            
+        return conta
+
