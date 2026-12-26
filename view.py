@@ -89,3 +89,19 @@ def atualiza_versao():
         print(f"Erro ao atualizar versão do banco: {e}")
         return False
 
+# --- FUNÇÃO PARA FILTRAR UM HISTÓRICO ---
+def buscar_historicos_avancado(data_inicio: date, data_fim: date, banco_nome: str = "Todos"):
+    with Session(engine) as session:
+        statement = (
+            select(Historico)
+            .join(Conta)
+            .where(Historico.data >= data_inicio, Historico.data <= data_fim)
+            # --- Ordena da data mais antiga primeiro para a mais nova por último ---
+            .order_by(Historico.data.asc())
+            .options(joinedload(Historico.categoria), joinedload(Historico.conta))
+        )
+        if banco_nome != "Todos":
+            statement = statement.where(Conta.banco == banco_nome)
+            
+        return session.exec(statement).all()
+
