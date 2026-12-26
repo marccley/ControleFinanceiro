@@ -264,3 +264,79 @@ def total_contas():
         contas = session.exec(select(Conta)).all()
     return sum(conta.valor for conta in contas)
 
+# --- FUNÇÃO PARA CRIAR UMA MOVIMENTAÇÃO PARCELADA ---
+def movimentar_dinheiro_parcelado(banco_nome: str, categoria_nome: str, descricao_base: str, valor_total: Decimal, tipo_str: str, data_base: date, e_parcelado: bool, qtd_parcelas: int):
+    """Gerencia lançamentos comuns e desmembra compras parceladas no histórico automaticamente"""
+    with Session(engine) as session:
+        conta = session.exec(select(Conta).where(Conta.banco == banco_nome)).first()
+        categoria = session.exec(select(Categoria).where(Categoria.categoria == categoria_nome)).first()
+        
+        if not conta: raise ValueError("Banco inválido.")
+        if not categoria: raise ValueError("Categoria inválida.")
+        
+        tipo_enum = Tipos.ENTRADA if tipo_str == "Entrada" else Tipos.SAIDA
+        
+        if e_parcelado and tipo_enum == Tipos.SAIDA:
+            if qtd_parcelas < 1: raise ValueError("A quantidade de parcelas deve ser maior que zero.")
+            
+            valor_parcela = (Decimal(str(valor_total)) / Decimal(qtd_parcelas)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            # Corrige pequenas dízimas periódicas ajustando a diferença centesimal na última parcela
+            ajuste_ultima_parcela = (Decimal(str(valor_total)) - (valor_parcela * Decimal(qtd_parcelas))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            
+            from calendar import monthrange
+            ano = data_base.year
+            mes = data_base.month
+            dia_original = data_base.day
+            
+            for i in range(1, qtd_parcelas + 1):
+                # Calcula o avanço de meses para as parcelas futuras
+                if i > 1:
+                    mes += 1
+                    if mes > 12:
+                        mes = 1
+                        ano += 1
+                
+                # Garante que o dia se ajusta caso o mês termine antes (ex: dia 31 em meses de 30 dias ou fevereiro)
+                ultimo_dia_mes = monthrange(ano, mes)[1]
+                dia_ajustado = min(dia_original, ultimo_dia_mes)
+                data_parcela = date(ano, mes, dia_ajustado)
+                
+                # Aplica o resíduo centesimal estritamente na última parcela para o total bater 100% centavos
+                valor_final_lancamento = valor_parcela + ajuste_ultima_parcela if i == qtd_parcelas else valor_parcela
+                
+                # Formata a descrição: "Descrição (parcela X de X)"
+                desc_formatada = f"{descricao_base} (parcela {i} de {qtd_parcelas})"
+                
+                historico = Historico(
+                    data=data_parcela,
+                    descricao=desc_formatada,
+                    tipo=tipo_enum,
+                    valor=Decimal(str(valor_final_lancamento)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                    categoria_id=categoria.id,
+                    conta_id=conta.id
+                )
+                session.add(historico)
+                
+                # Apenas desconta o valor do saldo bancário na hora se a parcela vencer no mês corrente/passado
+                # (Mantém a lógica de despesa futura segura até a reconciliação do mês específico)
+                if data_parcela <= date.today():
+                    conta.valor -= valor_final_lancamento
+        else:
+            # Lançamento comum (Sem parcelamento)
+            if tipo_enum == Tipos.ENTRADA:
+                conta.valor += Decimal(str(valor_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            else:
+                conta.valor -= Decimal(str(valor_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                
+            historico = Historico(
+                data=data_base,
+                descricao=descricao_base,
+                tipo=tipo_enum,
+                valor=Decimal(str(valor_total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+                categoria_id=categoria.id,
+                conta_id=conta.id
+            )
+            session.add(historico)
+            
+        session.commit()
+
