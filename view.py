@@ -105,3 +105,33 @@ def buscar_historicos_avancado(data_inicio: date, data_fim: date, banco_nome: st
             
         return session.exec(statement).all()
 
+# --- FUNÇÃO PARA CALCULAR O SALDO NO PERÍODO ---
+def calcular_saldo_periodo(data_inicio: date, data_fim: date, banco_nome: str = "Todos") -> Decimal:
+    with Session(engine) as session:
+        statement = (
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (Historico.tipo == Tipos.ENTRADA, Historico.valor),
+                            else_=-Historico.valor
+                        )
+                    ),
+                    0
+                )
+            )
+            .join(Conta)
+            .where(
+                # Historico.data >= data_inicio,
+                Historico.data <= data_fim
+            )
+        )
+        if banco_nome != "Todos":
+            statement = statement.where(
+                Conta.banco == banco_nome
+            )
+        resultado = session.exec(statement).one()
+        formatado = "{:,.2f}".format(resultado).translate(str.maketrans(',.','.,'))
+        print(f"\nSaldo Total do período é de: R$ {formatado}")
+        return Decimal(str(resultado))
+
