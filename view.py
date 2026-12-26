@@ -388,3 +388,65 @@ def movimentar_dinheiro_recorrente(banco_nome: str, categoria_nome: str, descric
                 
         session.commit()
 
+# --- FUNÇÃO PARA RECALCULAR SALDO DOS BANCOS ---
+def reconciliar_saldos_em_lote():
+    #Calcula os valores de movimentações da tabela do início até o dia atual (hoje). Valores futuros são guardados, mas desconsiderados do saldo imediato.
+    with Session(engine) as session:
+        contas = session.exec(select(Conta)).all()
+        
+        for conta in contas:
+            historicos = session.exec(select(Historico).where(Historico.conta_id == conta.id)).all()
+            
+            if not historicos:
+                continue
+                
+            saldo_calculado = Decimal("0.00")
+            for item in historicos:
+                # --- TRAVA CRONOLÓGICA ---
+                # Se a transação for de uma data maior que o dia de hoje, ignora no saldo atual
+                if item.data > date.today():
+                    continue
+                    
+                if item.tipo == Tipos.ENTRADA:
+                    saldo_calculado += item.valor
+                else:
+                    saldo_calculado -= item.valor
+            
+            # Atualiza o valor contábil líquido consolidado até o presente momento
+            conta.valor = saldo_calculado
+            
+        session.commit()
+
+# --- FUNÇÃO PARA TRANSFERÊNCIA DE SALDO ---
+def transferir_saldo(id_conta_saida, id_conta_entrada, valor, descricao, categoria_id, data_movimentacao):
+    with Session(engine) as session:
+        conta_saida = session.get(Conta, id_conta_saida)
+        conta_entrada = session.get(Conta, id_conta_entrada)
+        
+        if not conta_saida or not conta_entrada:
+            raise ValueError("Uma ou ambas as contas informadas não existem.")
+        if conta_saida.valor < valor:
+            raise ValueError('Saldo insuficiente na conta de origem.')
+            
+        conta_saida.valor -= Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        conta_entrada.valor += Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        
+        historico_saida = Historico(
+            data=data_movimentacao, 
+            descricao=f"{descricao} (Saída)", 
+            tipo=Tipos.SAIDA, 
+            valor=Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), 
+            categoria_id=categoria_id, 
+            conta_id=id_conta_saida
+        )
+        historico_entrada = Historico(
+            data=data_movimentacao, 
+            descricao=f"{descricao} (Entrada)", 
+            tipo=Tipos.ENTRADA, 
+            valor=Decimal(str(valor)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), 
+            categoria_id=categoria_id, 
+            conta_id=id_conta_entrada
+        )
+        print(f"\nTransferência do banco {conta_saida.banco} no valor de R$ {conta_saida.valor} para o banco {conta_entrada.banco}")
+        session.add_all([historico_saida, historico_entrada])
+        session.commit()
