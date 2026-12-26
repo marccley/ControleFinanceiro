@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0", "setuptools-scm>=8.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "controle-financeiro"
+dynamic = ["version"]
+description = "Sistema de Controle Financeiro"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "customtkinter",
+    "python-dotenv",
+    "sqlmodel",
+    "reportlab",
+    "tkcalendar",
+    "dropbox",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pyinstaller",
+]
+
+# Como seu código está na raiz, o setuptools encontra tudo automaticamente
+[tool.setuptools.packages.find]
+where = ["."]
+exclude = ["src*", "assets*"]
+
+[tool.setuptools_scm]
+write_to = "versao.py"
+version_scheme = "no-guess-dev"
+local_scheme = "no-local-version"
