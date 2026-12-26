@@ -17,3 +17,48 @@ def atualizar_conta(id_conta: int, novo_banco: str, novo_valor: float, novo_stat
         conta.status = Status.ATIVO if novo_status.upper() == "ATIVO" else Status.INATIVO
         session.commit()
 
+# --- FUNÇÃO PARA ATUALIZAR UM REGISTRO NO HISTÓRICO ---
+def atualizar_historico(id_historico: int, nova_descricao: str, novo_valor: float, nova_data: date, novo_banco_nome: str, nova_categoria_nome: str, novo_tipo_str: str):
+    with Session(engine) as session:
+        historico = session.get(Historico, id_historico)
+        if not historico:
+            raise ValueError("Registro de histórico não encontrado.")
+        
+        # 1. Busca as referências das novas entidades pelos nomes digitados
+        nova_conta = session.exec(select(Conta).where(Conta.banco == novo_banco_nome)).first()
+        nova_cat = session.exec(select(Categoria).where(Categoria.categoria == nova_categoria_nome)).first()
+        
+        if not nova_conta:
+            raise ValueError(f"O banco '{novo_banco_nome}' não existe ou está incorreto.")
+        if not nova_cat:
+            raise ValueError(f"A categoria '{nova_categoria_nome}' não existe ou está incorreta.")
+            
+        if "ENTRADA" in novo_tipo_str.upper():
+            novo_tipo = Tipos.ENTRADA
+        else:
+            novo_tipo = Tipos.SAIDA
+
+        # 2. DESFAZ o efeito do saldo na conta antiga antes da edição
+        conta_antiga = session.get(Conta, historico.conta_id)
+        if conta_antiga:
+            if historico.tipo == Tipos.ENTRADA:
+                conta_antiga.valor -= historico.valor
+            else:
+                conta_antiga.valor += historico.valor
+
+        # 3. APLICA o efeito do novo valor e tipo na conta nova (ou na mesma, se não mudou)
+        if novo_tipo == Tipos.ENTRADA:
+            nova_conta.valor += novo_valor
+        else:
+            nova_conta.valor -= novo_valor
+
+        # 4. Atualiza os dados do histórico
+        historico.descricao = nova_descricao
+        historico.valor = novo_valor
+        historico.data = nova_data
+        historico.conta_id = nova_conta.id
+        historico.categoria_id = nova_cat.id
+        historico.tipo = novo_tipo
+        
+        session.commit()
+
