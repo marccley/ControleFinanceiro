@@ -16,6 +16,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
+from backup import enviar_backup
 
 def vincular_calendario(campo_entry):
     """
@@ -321,6 +322,14 @@ class AppFinanceiro(ctk.CTk):
             label.pack(expand=True, fill="both", padx=20, pady=20)
 
             janela_aviso.update_idletasks()
+
+            print("Executando o backup no Dropbox...")
+
+            try:
+                enviar_backup()
+                print("Backup na nuvem concluído com sucesso!")
+            except Exception as e:
+                print(f"Erro ao enviar backup: {e}")
 
         finally:
             # Fecha a janela de aviso antes de encerrar a aplicação
