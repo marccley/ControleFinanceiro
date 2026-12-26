@@ -62,3 +62,30 @@ def atualizar_historico(id_historico: int, nova_descricao: str, novo_valor: floa
         
         session.commit()
 
+# --- FUNÇÃO PARA ATUALIZAR A VERSÃO DO BANCO DE DADOS ---
+def atualiza_versao():
+    """ Atualiza a data/hora da última alteração no banco. """
+    try:
+        data_hora = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+        with Session(engine) as session:
+            revisao = session.exec(
+                select(Revisao).where(Revisao.id == 1)
+            ).first()
+            if revisao:
+                revisao.versao = data_hora
+            else:
+                revisao = Revisao(
+                    id=1,
+                    versao=data_hora
+                )
+                session.add(revisao)
+            session.commit()
+            print(f"\nAtualizado a tabela versão com a data: {data_hora}")
+            return True
+
+    except Exception as e:
+        print(f"Erro ao atualizar versão do banco: {e}")
+        return False
+
