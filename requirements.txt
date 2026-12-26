@@ -1,4 +1,6 @@
 customtkinter==6.0.0
+dotenv==0.9.9
+dropbox==12.2.5
 pip==24.0
 plot==0.6.5
 reportlab==5.1.3
