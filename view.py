@@ -212,3 +212,23 @@ def deletar_conta(id_conta: int):
         session.commit()
         print(f"\nConta {conta.banco} excluida com sucesso!")
 
+# --- FUNÇÃO PARA DELETAR MOVIMENTAÇÃO ---
+def deletar_movimentacao(id_historico: int):
+    """Exclui um lançamento do histórico sem restrições e devolve/retira o saldo da conta"""
+    with Session(engine) as session:
+        historico = session.get(Historico, id_historico)
+        if not historico:
+            raise ValueError("Lançamento não encontrado no histórico.")
+            
+        # Ajusta o saldo da conta vinculada antes de apagar a movimentação
+        conta = session.get(Conta, historico.conta_id)
+        if conta:
+            if historico.tipo == Tipos.ENTRADA:
+                conta.valor -= historico.valor
+            else:
+                conta.valor += historico.valor
+                
+        session.delete(historico)
+        session.commit()
+        print(f"\nMovimentação {historico.descricao} do banco {conta.banco} foi excluida com sucesso!")
+
