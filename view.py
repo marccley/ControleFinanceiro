@@ -340,3 +340,51 @@ def movimentar_dinheiro_parcelado(banco_nome: str, categoria_nome: str, descrica
             
         session.commit()
 
+# --- FUNÇÃO PARA CRIAR UMA MOVIMENTAÇÃO RECORRENTE ---
+def movimentar_dinheiro_recorrente(banco_nome: str, categoria_nome: str, descricao_base: str, valor: float, tipo_str: str, data_base: date):
+    """NOVO: Registra uma movimentação recorrente replicando-a por 12 meses consecutivos"""
+    with Session(engine) as session:
+        conta = session.exec(select(Conta).where(Conta.banco == banco_nome)).first()
+        categoria = session.exec(select(Categoria).where(Categoria.categoria == categoria_nome)).first()
+        
+        if not conta: raise ValueError("Banco inválido.")
+        if not categoria: raise ValueError("Categoria inválida.")
+        
+        tipo_enum = Tipos.ENTRADA if tipo_str == "Entrada" else Tipos.SAIDA
+        
+        ano = data_base.year
+        mes = data_base.month
+        dia_original = data_base.day
+        
+        for i in range(1, 13): # Executa exatamente 12 replicações
+            if i > 1:
+                mes += 1
+                if mes > 12:
+                    mes = 1
+                    ano += 1
+            
+            ultimo_dia_mes = monthrange(ano, mes)[1]
+            dia_ajustado = min(dia_original, ultimo_dia_mes)
+            data_lancamento = date(ano, mes, dia_ajustado)
+            
+            # Modifica a descrição para manter rastreabilidade
+            desc_formatada = f"{descricao_base} (Recorrente {i}/12)"
+            
+            historico = Historico(
+                data=data_lancamento,
+                descricao=desc_formatada,
+                tipo=tipo_enum,
+                valor=valor,
+                categoria_id=categoria.id,
+                conta_id=conta.id
+            )
+            session.add(historico)
+            
+            # Aplica o impacto financeiro no saldo de forma contínua
+            if tipo_enum == Tipos.ENTRADA:
+                conta.valor += valor
+            else:
+                conta.valor -= valor
+                
+        session.commit()
+
