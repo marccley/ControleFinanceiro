@@ -178,3 +178,37 @@ def criar_conta(conta: Conta):
             
         return conta
 
+# --- FUNÇÃO PARA EXCLUSÃO DE CATEGORIA ---
+def deletar_categoria(id_categoria: int):
+
+    with Session(engine) as session:
+        # Verifica se existem categorias vinculados
+        vinculos = session.exec(select(Historico).where(Historico.categoria_id == id_categoria)).first()
+        if vinculos:
+            raise ValueError("Não é possível excluir esta categoria pois ela está sendo usada no histórico.")
+            
+        categoria = session.get(Categoria, id_categoria)
+        if not categoria:
+            raise ValueError("Categoria não encontrada.")
+            
+        session.delete(categoria)
+        session.commit()
+        print(f"\nCategoria {categoria.categoria} Excluida com sucesso!")
+
+# --- FUNÇÃO PARA EXCLUSÃO DE CONTA ---
+def deletar_conta(id_conta: int):
+
+    with Session(engine) as session:
+        # Verifica se existem históricos vinculados
+        vinculos = session.exec(select(Historico).where(Historico.conta_id == id_conta)).first()
+        if vinculos:
+            raise ValueError("Não é possível excluir este banco pois ele possui movimentações registradas.")
+        
+        conta = session.get(Conta, id_conta)
+        if not conta:
+            raise ValueError("Banco não encontrado.")
+            
+        session.delete(conta)
+        session.commit()
+        print(f"\nConta {conta.banco} excluida com sucesso!")
+
