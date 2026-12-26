@@ -232,3 +232,35 @@ def deletar_movimentacao(id_historico: int):
         session.commit()
         print(f"\nMovimentação {historico.descricao} do banco {conta.banco} foi excluida com sucesso!")
 
+# --- FUNÇÃO PARA DESATIVAR UMA CONTA ---
+def desativar_conta(id_conta):
+    with Session(engine) as session:
+        conta = session.get(Conta, id_conta)
+        if not conta:
+            raise ValueError("Conta não encontrada.")
+        if conta.valor > 0:
+            raise ValueError('Essa conta ainda possui saldo, não é possível desativar.')
+        conta.status = Status.INATIVO
+        session.commit()
+
+# --- FUNÇÃO PARA LISTAR CONTAS ATIVAS ---
+def listar_ativas():
+    with Session(engine) as session:
+        return session.exec(select(Conta).where(Conta.status == Status.ATIVO)).all()
+
+# --- FUNÇÃO PARA LISTAR TODAS AS CATEGORIAS ---
+def listar_categorias():
+    with Session(engine) as session:
+        return session.exec(select(Categoria)).all()
+
+# --- FUNÇÃO PARA LISTAR TODAS AS CONTAS ---
+def listar_contas():
+    with Session(engine) as session:
+        return session.exec(select(Conta)).all()
+
+# --- FUNÇÃO QUE SOMA A QUNATIDADE DE CONTAS DO SISTEMA ---
+def total_contas():
+    with Session(engine) as session:
+        contas = session.exec(select(Conta)).all()
+    return sum(conta.valor for conta in contas)
+
