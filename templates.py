@@ -1345,8 +1345,8 @@ class AppFinanceiro(ctk.CTk):
                 Paragraph("Valor", estilo_header)
             ]]
 
-            total_entradas = 0.0
-            total_saidas = 0.0
+            total_entradas = Decimal("0.00")
+            total_saidas = Decimal("0.00")
 
             for item in self.ultimos_resultados_filtrados:
                 nome_banco = item.conta.banco if item.conta else "N/A"
